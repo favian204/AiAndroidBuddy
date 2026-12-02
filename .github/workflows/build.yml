@@ -20,26 +20,46 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify Android SDK
-        run: |
-          echo "$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
 
-      - name: Verify Gradle
-        run: gradle --version
+      - name: Download MNN source
+        run: |
+          git clone --depth 1 --branch 3.6.2 \
+            https://github.com/alibaba/MNN.git app/mnn
 
-      - name: Build Lite APK
+      - name: Download MNN Android libraries
+        run: |
+          curl -fL \
+            https://github.com/alibaba/MNN/releases/download/3.6.2/mnn_3.6.2_android_armv7_armv8_cpu_opencl_vulkan.zip \
+            -o mnn.zip
+
+          unzip -q mnn.zip -d mnn-extracted
+
+          mkdir -p app/mnn/libs/arm64-v8a
+
+          LIB_DIR=$(find mnn-extracted -type d -name arm64-v8a | head -n 1)
+
+          test -n "$LIB_DIR"
+
+          cp "$LIB_DIR"/*.so app/mnn/libs/arm64-v8a/
+
+      - name: Verify MNN
+        run: |
+          ls -lh app/mnn/libs/arm64-v8a/
+          test -f app/mnn/libs/arm64-v8a/libMNN.so
+          test -f app/mnn/libs/arm64-v8a/libllm.so
+          test -f app/mnn/transformers/llm/engine/include/llm/llm.hpp
+
+      - name: Build Lite APK with MNN
         run: gradle assembleLiteDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PocketPet-Lite
+          name: PocketPet-Lite-MNN
           path: app/build/outputs/apk/lite/debug/*.apk
           if-no-files-found: error
           
