@@ -69,7 +69,16 @@ Java_com_pocketpet_core_ai_MnnLlmEngine_nativeGenerate(
 
     try {
         auto* llm = reinterpret_cast<Llm*>(handle);
-        std::string result = llm->response(std::string(promptStr), maxTokens);
+        std::ostringstream output;
+
+llm->response(
+    std::string(promptStr),
+    &output,
+    nullptr,
+    maxTokens
+);
+
+std::string result = output.str();
         env->ReleaseStringUTFChars(prompt, promptStr);
         return env->NewStringUTF(result.c_str());
     } catch (const std::exception& e) {
