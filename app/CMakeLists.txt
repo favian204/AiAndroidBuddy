@@ -2,31 +2,34 @@ cmake_minimum_required(VERSION 3.22)
 project(pocketpet_native)
 
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# MNN prebuilt AAR ships libMNN.so — link against it
-find_library(MNN_LIB MNN)
+set(MNN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/mnn")
+set(MNN_LIB_DIR "${MNN_ROOT}/libs/${ANDROID_ABI}")
 
-# Fall back gracefully if MNN AAR not present (for CI/stub builds)
-if(NOT MNN_LIB)
-    message(WARNING "MNN library not found — building stub-only JNI bridge")
-    set(STUB_ONLY TRUE)
-endif()
+add_library(MNN SHARED IMPORTED)
+set_target_properties(MNN PROPERTIES
+    IMPORTED_LOCATION "${MNN_LIB_DIR}/libMNN.so"
+)
+
+add_library(llm SHARED IMPORTED)
+set_target_properties(llm PROPERTIES
+    IMPORTED_LOCATION "${MNN_LIB_DIR}/libllm.so"
+)
 
 add_library(mnn_bridge SHARED
     src/main/jni/mnn_bridge.cpp
 )
 
 target_include_directories(mnn_bridge PRIVATE
-    src/main/jni
+    "${MNN_ROOT}/include"
+    "${MNN_ROOT}/transformers/llm/engine/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/main/jni"
 )
 
-if(STUB_ONLY)
-    target_compile_definitions(mnn_bridge PRIVATE MNN_STUB_ONLY=1)
-    target_link_libraries(mnn_bridge android log)
-else()
-    target_link_libraries(mnn_bridge
-        ${MNN_LIB}
-        android
-        log
-    )
-endif()
+target_link_libraries(mnn_bridge
+    llm
+    MNN
+    android
+    log
+)
