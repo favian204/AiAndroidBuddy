@@ -25,11 +25,16 @@ jobs:
           echo "$ANDROID_HOME"
           ls "$ANDROID_HOME/platforms"
 
-      - name: Gradle permissions
-        run: chmod +x gradlew
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Verify Gradle
+        run: gradle --version
 
       - name: Build Lite APK
-        run: ./gradlew assembleLiteDebug --stacktrace
+        run: gradle assembleLiteDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
