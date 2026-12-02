@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <string>
+#include <exception>
 #include <android/log.h>
 
 #define LOG_TAG "PocketPet_MNN"
@@ -7,7 +8,7 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 #ifndef MNN_STUB_ONLY
-#include "MNN/llm/llm.hpp"
+#include "llm/llm.hpp"
 using namespace MNN::Transformer;
 #endif
 
